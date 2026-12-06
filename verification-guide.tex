@@ -1,0 +1,132 @@
+\documentclass[11pt,oneside]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,booktabs,microtype}
+\usepackage[a4paper,textwidth=160mm,textheight=248mm,centering]{geometry}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,allcolors=blue,pdfdisplaydoctitle=true]{hyperref}
+\hypersetup{pdftitle={Verification guide: Five squares of squarefree integers}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt plus 1pt minus 1pt}
+\pagestyle{plain}
+\begin{document}
+{\Large\bfseries Verification guide\par}
+{\large The exceptional set for sums of five squares of squarefree integers\par}
+\smallskip
+\href{https://github.com/xuxuecuibao/squarefree-five-squares/tree/229485241a917cbeef4a6551c5d57eda0d2e2ec4}{Verification programs and reference transcripts on GitHub}
+
+\section*{What is certified}
+
+The programs verify the numerical ingredients in the classification of
+sums of five squares of positive squarefree integers. They certify
+three- and four-square progressions, a covering of the admissible
+integers up to $10^{26}$, the local counts at $2$ and $3$, and the sign
+of the analytic estimate at $10^{26}$. The transfer from that endpoint to
+all larger integers is the monotonicity argument in the paper.
+
+\section*{Running the checks}
+Use a 64-bit system with a GNU-compatible C++17 compiler, at least
+2~GiB of available RAM, and Python~3.8 or later. The recorded run
+used GCC~14.2.0 and Python~3.12.16. The Python programs use only the
+standard library. In the directory containing the three source files, run
+\begin{verbatim}
+g++ -std=c++17 -O3 -fopenmp cert_large.cpp -o cert_large
+OMP_NUM_THREADS=3 ./cert_large > four.actual
+python3 cert_finite_checks.py > finite.actual
+python3 check_analytic.py > analytic.actual
+diff -u four_squares.txt four.actual
+diff -u finite_checks.txt finite.actual
+diff -u analytic_checks.txt analytic.actual
+\end{verbatim}
+All six commands after compilation should exit successfully. The last
+three produce no output on success. For a serial build, omit
+\texttt{-fopenmp}. Run Python with assertions enabled.
+The file \texttt{SHA256SUMS} records the source and transcript digests. On a GNU system, check them with \texttt{sha256sum -c SHA256SUMS}.
+
+\section*{Four-square progressions}
+
+\texttt{cert\_large.cpp} uses a squarefree sieve and a packed bitset for
+pair sums. Bit $j$ represents the pair sum $8j+2$ of two odd squarefree
+squares. Each worker updates a disjoint group of whole words.
+The program adds a third square by shifting into a separate bitset, and
+determines the last unmarked index below $48\,000\,000\,000$ in the
+selected residue class. The two main bitsets contain
+$93\,750\,001$ words of $64$ bits each, or $1\,500\,000\,016$ bytes
+together. The first two lines of \texttt{four\_squares.txt} certify
+the progressions
+\[
+ [79\,131,47\,999\,999\,995]_8,\qquad
+ [8\,430,47\,999\,999\,998]_8 .
+\]
+Type $0$ denotes three odd roots and type $1$ denotes two odd roots
+and one even root. Repeated roots are included. The complete segment of
+set bits suffices for the proof. Additional third roots could mark
+other indices without affecting this certificate.
+
+A segmented odd-root sieve then appends an odd root to the first
+progression or twice an odd root to the second. Every pair of successive
+appended roots is tested against the permitted difference of squares.
+The printed tuple gives the last root, its successor, and the two
+endpoints. At the first failure of the spacing inequality one obtains
+the following complete four-square progressions:
+\[
+ \begin{aligned}
+ I_o&=[79\,132,2\,266\,474\,965\,190\,714\,124]_8,\\
+ I_m&=[8\,434,735\,142\,075\,340\,360\,642]_8 .
+ \end{aligned}
+\]
+Integer square roots are corrected by integer division after a
+floating-point initial guess. All endpoint and spacing comparisons use
+unsigned 64-bit integer arithmetic. The sieve enforces a fixed bound
+on the roots. The final multiplication also has an explicit overflow
+check. The endpoints built into the source are compared with the computed
+values after each scan.
+
+\section*{Finite covering}
+\texttt{cert\_finite\_checks.py} enumerates the positive squarefree squares
+up to $10^6$ and applies five shifts-and-unions with a cutoff at $10^6$.
+In the admissible residue classes the complement is
+\[
+ \{6,9,33\}.
+\]
+Beyond this direct test, $I_o$, $I_m$, and $4I_o$ permit a single extra
+square to cover each admissible class, with all-even representations
+obtained by doubling the five roots. The program checks the intermediate
+endpoints at $10^6$ and $10^{14}$, recomputes the prime counts by a sieve,
+and verifies the lower bounds for the three short intervals of possible
+fifth roots. In the order odd, twice odd, and fixed odd class modulo
+$16$, the bounds are
+\[
+ 3920,\qquad \frac{47\,784}{49},\qquad 2045 .
+\]
+The interval widths are checked against the largest possible change in
+the fifth square up to $10^{26}$. This covers whole progressions without
+a bitset extending to $10^{26}$.
+
+\section*{Local factors and the analytic endpoint}
+\texttt{check\_analytic.py} enumerates $8^4$ Hurwitz residue classes and
+$9^4$ ordinary four-tuples. For each odd norm modulo $8$ the fiber size
+is $768$. In columns indexed by the norm classes $1,3,5,7$ the accepted
+counts for $r=0,\ldots,4$ specified odd positions are
+\[
+\begin{pmatrix}
+512&512&512&512\\0&0&16&0\\64&0&64&0\\0&0&0&64\\512&512&512&512
+\end{pmatrix}.
+\]
+For each unit norm modulo $9$ the fiber size is $648$. The restrictions
+of the two types in the paper leave $288$ or $432$ elements, giving
+the factors $\frac49$ and $\frac23$.
+
+The script bounds the prime sum by summing to $600$ and adding the
+explicit majorant for its tail. At $n=10^{26}$ the integral factor
+$\frac23$ is included in the main term and all three errors are
+subtracted. With the paper's normalization the strict lower margins,
+in order of $n\bmod3=0,1,2$, are
+\[
+ \frac{21}{625},\qquad \frac{33}{2500},\qquad
+ \frac{667}{10\,000}.
+\]
+These are rational lower bounds for the three lower-bound functions
+evaluated at the common endpoint. No rounding of a floating-point
+logarithm enters these tests.
+
+\end{document}
