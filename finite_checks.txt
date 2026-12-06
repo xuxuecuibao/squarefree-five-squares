@@ -1,0 +1,5 @@
+Exceptions through 10^6: 6 9 33
+d=2, X=10000000000000, H=30000, Y=40000, lower=3920
+d=2, X=5000000000000, H=18000, Y=35000, lower=47784/49
+d=16, X=10000000000000, H=150000, Y=40000, lower=2045
+Interval and endpoint checks passed.
